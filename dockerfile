@@ -22,6 +22,8 @@ RUN npx expo export --platform web
 # =========================
 FROM nginx:alpine
 
+RUN rm -rf /usr/share/nginx/html/*
+
 COPY nginx.conf /etc/nginx/conf.d/default.conf
 
 # Aplicação Expo Web
