@@ -43,7 +43,7 @@ do aplicativo apresenta estas opções:
 Na revisão, as classificações enviadas pelo usuário são encaminhadas à API para
 contribuir com a melhoria do modelo. O aplicativo não realiza o treinamento:
 como e quando esses exemplos são incorporados a novos ciclos de fine-tuning é
-responsabilidade do backend.
+responsabilidade do backend..
 
 ### Sumarização com engenharia de prompt
 
