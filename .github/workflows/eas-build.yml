@@ -8,43 +8,6 @@ on:
 jobs:
 
   # ============================================================
-  # ANDROID
-  # ============================================================
-  # android:
-  #   name: Build and Submit Android
-  #   runs-on: ubuntu-latest
-
-  #   defaults:
-  #     run:
-  #       working-directory: datapulse
-
-  #   steps:
-  #     - name: Checkout
-  #       uses: actions/checkout@v4
-
-  #     - name: Setup Node
-  #       uses: actions/setup-node@v4
-  #       with:
-  #         node-version: 24
-  #         cache: npm
-  #         cache-dependency-path: sentia/package-lock.json
-      
-  #     - name: Install dependencies
-  #       run: npm install
-
-  #     - name: Install dependencies
-  #       run: npm ci
-
-  #     - name: Install EAS CLI
-  #       run: npm install -g eas-cli
-
-  #     - name: Build and submit Android
-  #       run: eas build --platform android --profile production --auto-submit --non-interactive
-  #       env:
-  #         EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
-
-
-  # ============================================================
   # WEB / ORACLE CLOUD
   # ============================================================
   web-deploy:
@@ -62,7 +25,7 @@ jobs:
             set -e
 
             echo "========================================"
-            echo "DataPulse Web Deployment"
+            echo "SentIA Web Deployment"
             echo "========================================"
 
             APP_DIR="$HOME/sentiaexpo"
