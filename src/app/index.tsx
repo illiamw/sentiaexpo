@@ -612,6 +612,9 @@ export default function HomeScreen() {
             Informe o nome do paciente para habilitar as opções.
           </Text>
         )}
+        <Text style={styles.footerText}>
+            v1.0.0 - Desenvolvido por Ferreira W. (illiamw)
+          </Text>
       </ScrollView>
     </SafeAreaView>
   );
