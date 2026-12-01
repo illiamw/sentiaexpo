@@ -12,8 +12,9 @@ import {
     Text,
     View,
 } from "react-native";
+import PopupTreinamento from "../component/PopupTreinamento";
 
-const API_URL = "http://127.0.0.1:8000";
+const API_URL = process.env.EXPO_PUBLIC_API_URL;
 
 interface ArquivoStatus {
   criado: boolean;
@@ -48,6 +49,8 @@ export default function RelatorioScreen() {
     id_sessao?: string;
     resposta?: string;
   }>();
+  const [dadosRelatorio, setDadosRelatorio] =
+  useState<RelatorioStatus | null>(null);
     const [popupTreinamento, setPopupTreinamento] = useState(false);
     const [dados, setDados] = useState<RelatorioStatus | null>(null);
     const [carregando, setCarregando] = useState(true);
@@ -95,7 +98,7 @@ export default function RelatorioScreen() {
     setErroConsulta(null);
 
     // Dados completos do relatório
-    const dadosRelatorio = json;
+    setDadosRelatorio(json);
 
     if (json.status === "concluido" || json.status === "erro") {
       setCarregando(false);
@@ -109,14 +112,16 @@ export default function RelatorioScreen() {
 }, [idSessao]);
 
   useEffect(() => {
+  if (dados?.status === "concluido") return;
+
+  consultarStatus();
+
+  const intervalo = setInterval(() => {
     consultarStatus();
+  }, 3000);
 
-    const intervalo = setInterval(() => {
-      consultarStatus();
-    }, 3000);
-
-    return () => clearInterval(intervalo);
-  }, [consultarStatus]);
+  return () => clearInterval(intervalo);
+}, [consultarStatus, dados?.status]);
 
   const baixarPDF = async () => {
     if (!idSessao) return;

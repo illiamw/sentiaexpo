@@ -1,0 +1,114 @@
+name: Sentia CI/CD
+
+on:
+  push:
+    branches:
+      - main
+
+jobs:
+
+  # ============================================================
+  # ANDROID
+  # ============================================================
+  # android:
+  #   name: Build and Submit Android
+  #   runs-on: ubuntu-latest
+
+  #   defaults:
+  #     run:
+  #       working-directory: datapulse
+
+  #   steps:
+  #     - name: Checkout
+  #       uses: actions/checkout@v4
+
+  #     - name: Setup Node
+  #       uses: actions/setup-node@v4
+  #       with:
+  #         node-version: 24
+  #         cache: npm
+  #         cache-dependency-path: sentia/package-lock.json
+      
+  #     - name: Install dependencies
+  #       run: npm install
+
+  #     - name: Install dependencies
+  #       run: npm ci
+
+  #     - name: Install EAS CLI
+  #       run: npm install -g eas-cli
+
+  #     - name: Build and submit Android
+  #       run: eas build --platform android --profile production --auto-submit --non-interactive
+  #       env:
+  #         EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
+
+
+  # ============================================================
+  # WEB / ORACLE CLOUD
+  # ============================================================
+  web-deploy:
+    name: Deploy Web to Oracle Cloud
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Deploy via SSH
+        uses: appleboy/ssh-action@v1.2.2
+        with:
+          host: ${{ secrets.SSH_HOST }}
+          username: ${{ secrets.SSH_USER }}
+          key: ${{ secrets.SSH_PRIVATE_KEY }}
+          script: |
+            set -e
+
+            echo "========================================"
+            echo "DataPulse Web Deployment"
+            echo "========================================"
+
+            APP_DIR="$HOME/sentiaexpo"
+            REPO_URL="https://github.com/illiamw/sentiaexpo.git"
+
+            echo "Verificando projeto..."
+
+            if [ -d "$APP_DIR/.git" ]; then
+              echo "Projeto encontrado ."
+              echo "Atualizando repositório..."
+
+              cd "$APP_DIR"
+
+              git fetch origin
+              git reset --hard origin/main
+
+            else
+              echo "Projeto não encontrado."
+              echo "Realizando clone..."
+
+              rm -rf "$APP_DIR"
+
+              git clone "$REPO_URL" "$APP_DIR"
+
+              cd "$APP_DIR"
+            fi
+
+            echo "Projeto atualizado:"
+            git log -1 --oneline
+
+            echo "Entrando no projeto Expo..."
+
+            echo "Construindo aplicação Web..."
+
+            sudo docker compose -f docker-compose.web.yml build --no-cache
+
+            echo "Iniciando container..."
+
+            sudo docker compose -f docker-compose.web.yml up -d
+
+            echo "Limpando imagens antigas..."
+
+            sudo docker image prune -f
+
+            echo "========================================="
+            echo "Deploy concluído"
+            echo "========================================="
+
+            sudo docker compose -f docker-compose.web.yml ps

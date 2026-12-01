@@ -1,4 +1,6 @@
 
+import { File } from "expo-file-system";
+import { fetch as expoFetch } from "expo/fetch";
 import { useEffect, useState } from "react";
 import {
   ActivityIndicator,
@@ -21,7 +23,7 @@ import * as DocumentPicker from "expo-document-picker";
 
 import { useRouter } from "expo-router";
 
-const API_URL = "http://127.0.0.1:8000";
+const API_URL = process.env.EXPO_PUBLIC_API_URL;
 
 export default function HomeScreen() {
   const router = useRouter();
@@ -93,7 +95,7 @@ export default function HomeScreen() {
     }
   };
 
-  // Envia o arquivo de áudio para a API
+
   const enviarAudio = async (
     uri: string,
     nomeArquivo: string,
@@ -102,60 +104,183 @@ export default function HomeScreen() {
     try {
       setEnviando(true);
 
+      const nome = encodeURIComponent(nomePaciente.trim());
+
       const formData = new FormData();
 
-      if (Platform.OS === "web") {
-          // Expo Web: converte a URI blob em Blob
-          const respostaAudio = await fetch(uri);
-          const blobAudio = await respostaAudio.blob();
+      // Mapeamento de MIME types para extensões
+      const MIME_EXTENSOES: Record<string, string> = {
+        "audio/mp4": ".mp4",
+        "audio/m4a": ".m4a",
+        "audio/x-m4a": ".m4a",
+        "audio/mpeg": ".mp3",
+        "audio/mp3": ".mp3",
+        "audio/wav": ".wav",
+        "audio/x-wav": ".wav",
+        "audio/wave": ".wav",
+        "audio/aac": ".aac",
+        "audio/ogg": ".ogg",
+        "audio/opus": ".opus",
+        "audio/webm": ".webm",
+        "audio/3gpp": ".3gp",
+        "audio/amr": ".amr",
+        "audio/flac": ".flac",
+        "audio/x-flac": ".flac",
+        "audio/x-ms-wma": ".wma",
+        "audio/aiff": ".aiff",
+        "audio/x-aiff": ".aiff",
+      };
 
-          formData.append(
-              "audio",
-              blobAudio,
-              nomeArquivo
-          );
+      // Normaliza o MIME type
+      const tipoMime = (mimeType || "application/octet-stream")
+        .split(";")[0]
+        .trim()
+        .toLowerCase();
+
+      // Preserva o nome original
+      const nomeOriginal = nomeArquivo || `gravacao_${Date.now()}`;
+
+      // Verifica se já possui extensão
+      const possuiExtensao = /\.[a-zA-Z0-9]{2,8}$/.test(nomeOriginal);
+
+      // Acrescenta extensão somente quando necessário
+      let nomeFinal = nomeOriginal;
+
+      if (!possuiExtensao) {
+        const extensao = MIME_EXTENSOES[tipoMime];
+
+        if (extensao) {
+          nomeFinal += extensao;
+        }
+      }
+
+      // Caso não tenha MIME type válido, mantém o nome sem inventar extensão.
+      const tipoFinal = tipoMime;
+
+      console.log("========== PREPARAÇÃO DO ÁUDIO ==========");
+      console.log("URI:", uri);
+      console.log("Nome original:", nomeOriginal);
+      console.log("Nome final:", nomeFinal);
+      console.log("Possui extensão:", possuiExtensao);
+      console.log("Extensão final:", nomeFinal.match(/\.[^.]+$/)?.[0] || "Não identificada");
+      console.log("MIME Type original:", mimeType);
+      console.log("MIME Type final:", tipoFinal);
+      console.log("=========================================");
+
+      if (Platform.OS === "web") {
+        const resposta = await fetch(uri);
+
+        if (!resposta.ok) {
+          throw new Error("Não foi possível acessar o arquivo de áudio.");
+        }
+
+        const blob = await resposta.blob();
+
+        if (blob.size === 0) {
+          throw new Error("O arquivo de áudio está vazio.");
+        }
+
+        formData.append(
+          "audio",
+          blob,
+          nomeFinal
+        );
+
+        console.log("Arquivo WEB:", {
+          nome: nomeFinal,
+          tamanho: blob.size,
+          tamanhoMB: (blob.size / (1024 * 1024)).toFixed(2),
+          tipo: tipoFinal,
+        });
+
       } else {
-          // Android / iOS: utiliza URI do arquivo
-          formData.append("audio", {
-              uri,
-              name: nomeArquivo,
-              type: mimeType,
-          } as any);
+
+        if (Platform.OS === "web") {
+          const resposta = await fetch(uri);
+          const blob = await resposta.blob();
+
+          formData.append("audio", blob, nomeFinal);
+
+        } else {
+          // Acessa diretamente o arquivo selecionado no Android
+          const arquivo = new File(uri);
+
+          console.log("Verificação do arquivo original:", {
+            existe: arquivo.exists,
+            tamanho: arquivo.size,
+            tipo: arquivo.type,
+            uri: arquivo.uri,
+          });
+
+          if (!arquivo.exists) {
+            throw new Error("Arquivo de áudio não encontrado.");
+          }
+
+          if (arquivo.size === 0) {
+            throw new Error("O arquivo de áudio está vazio.");
+          }
+
+          // Define o nome no multipart sem copiar ou renomear o arquivo
+          formData.append("audio", arquivo, nomeFinal);
+
+          console.log("Arquivo preparado para envio:", {
+            nome: nomeFinal,
+            tamanho: arquivo.size,
+            tipo: arquivo.type,
+          });
+        }
+
       }
 
       // DEBUG: dados da requisição
       console.log("========== ENVIO DE ÁUDIO ==========");
-      console.log("URL:", `${API_URL}/relatorio/${nomePaciente}`);
+      console.log("URL:", `${API_URL}/relatorio/${nome}`);
       console.log("Método: POST");
       console.log("Content-Type: multipart/form-data");
-
-      console.log("FormData:", formData);
-
-      console.log("URI do arquivo:", uri);
-      console.log("Nome do arquivo:", nomeArquivo);
-      console.log("MIME Type:", mimeType);
-
+      console.log("Nome enviado:", nomeFinal);
+      console.log("MIME Type:", tipoFinal);
       console.log("====================================");
 
-      const nome = encodeURIComponent(nomePaciente.trim());
-
-      const response = await fetch(
+      const response = await (
+        Platform.OS === "web" ? fetch : expoFetch
+      )(
         `${API_URL}/relatorio/${nome}`,
         {
           method: "POST",
+          headers: {
+            Accept: "application/json",
+          },
           body: formData,
         }
       );
 
-      const resultado = await response.json();
+      let resultado: any = {};
+
+      const responseText = await response.text();
+
+      try {
+        resultado = responseText ? JSON.parse(responseText) : {};
+      } catch {
+        resultado = { detail: responseText };
+      }
+
+      console.log("========== RESPOSTA DA API ==========");
+      console.log("Status HTTP:", response.status);
+      console.log("Resposta:", JSON.stringify(resultado, null, 2));
+      console.log("=====================================");
 
       if (!response.ok) {
+        const detalhe =
+          typeof resultado.detail === "string"
+            ? resultado.detail
+            : JSON.stringify(resultado.detail || resultado);
+
         throw new Error(
-          resultado.detail || "Erro ao processar o áudio."
+          `Erro HTTP ${response.status}: ${detalhe || "Erro ao processar o áudio."
+          }`
         );
       }
 
-      // Encaminha o resultado para a tela de relatório
       router.push({
         pathname: "/relatorio",
         params: {
@@ -177,10 +302,13 @@ export default function HomeScreen() {
         "Erro no envio",
         error.message || "Não foi possível enviar o áudio."
       );
+
     } finally {
       setEnviando(false);
     }
   };
+
+
 
   // Encerra a gravação e envia o arquivo
   const encerrarGravacao = async () => {
@@ -216,45 +344,131 @@ export default function HomeScreen() {
     }
   };
 
+
+
+
   // Seleciona um arquivo de áudio do dispositivo
   const selecionarAudio = async () => {
     try {
-      const resultado =
-        await DocumentPicker.getDocumentAsync({
+      let uri: string;
+      let nomeArquivo: string;
+      let mimeType: string;
+
+      if (Platform.OS === "web") {
+        // WEB: mantém o DocumentPicker
+        const resultado = await DocumentPicker.getDocumentAsync({
           type: "audio/*",
           copyToCacheDirectory: true,
           multiple: false,
         });
 
-      if (resultado.canceled) return;
+        if (resultado.canceled) return;
 
-      const arquivo = resultado.assets[0];
+        const arquivo = resultado.assets[0];
 
-      const extensao = arquivo.name
-        .split(".")
-        .pop()
-        ?.toLowerCase();
+        uri = arquivo.uri;
+        nomeArquivo = arquivo.name;
+        mimeType = arquivo.mimeType || "application/octet-stream";
 
-      const extensoesPermitidas = ["mp3", "wav", "m4a"];
-
-      if (!extensao || !extensoesPermitidas.includes(extensao)) {
-        Alert.alert(
-          "Formato inválido",
-          "Selecione um arquivo MP3, WAV ou M4A."
+      } else {
+        // ANDROID / IOS: utiliza File.pickFileAsync
+        const arquivo = await File.pickFileAsync(
+          undefined,
+          "audio/*"
         );
-        return;
+
+        if (!arquivo) return;
+
+        uri = arquivo.uri;
+        nomeArquivo = arquivo.name;
+        mimeType = arquivo.type || "application/octet-stream";
       }
+
+
+
+
+      const mimeParaExtensao: Record<string, string> = {
+        "audio/mpeg": "mp3",
+        "audio/mp3": "mp3",
+        "audio/wav": "wav",
+        "audio/x-wav": "wav",
+        "audio/vnd.wave": "wav",
+        "audio/mp4": "m4a",
+        "audio/x-m4a": "m4a",
+        "video/mp4": "mp4",
+        "audio/ogg": "ogg",
+        "application/ogg": "ogg",
+        "audio/webm": "webm",
+        "video/webm": "webm",
+        "audio/mpeg3": "mpeg",
+      };
+
+      const extensoesPermitidas = [
+        "mp3",
+        "wav",
+        "m4a",
+        "mp4",
+        "ogg",
+        "webm",
+        "mpeg",
+      ];
 
       const mimeTypes: Record<string, string> = {
         mp3: "audio/mpeg",
         wav: "audio/wav",
         m4a: "audio/mp4",
+        mp4: "video/mp4",
+        ogg: "audio/ogg",
+        webm: "audio/webm",
+        mpeg: "audio/mpeg",
       };
 
+      // Validação da extensão
+      const extensaoNome = nomeArquivo
+        .split(".")
+        .pop()
+        ?.toLowerCase();
+
+      let extensao = extensoesPermitidas.includes(extensaoNome || "")
+        ? extensaoNome
+        : mimeParaExtensao[mimeType.toLowerCase()];
+
+
+      console.log("========== ARQUIVO SELECIONADO ==========");
+      console.log("Plataforma:", Platform.OS);
+      console.log("URI:", uri);
+      console.log("Nome:", nomeArquivo);
+      console.log("MIME:", mimeType);
+      console.log("=========================================");
+
+      if (!extensao) {
+        Alert.alert(
+          "Formato inválido",
+          "Selecione um arquivo 'mp3', 'wav', 'm4a','mp4', 'ogg', 'webm' ou 'mpeg'"
+        );
+        return;
+      }
+
+
+      // Corrige nomes sem extensão retornados pelo Android
+      if (!nomeArquivo.toLowerCase().endsWith(`.${extensao}`)) {
+        nomeArquivo = `audio_${Date.now()}.${extensao}`;
+      }
+
+
+      mimeType = mimeTypes[extensao];
+
+      console.log("========== ARQUIVO SELECIONADO ==========");
+      console.log("Plataforma:", Platform.OS);
+      console.log("URI:", uri);
+      console.log("Nome:", nomeArquivo);
+      console.log("MIME:", mimeType);
+      console.log("=========================================");
+
       await enviarAudio(
-        arquivo.uri,
-        arquivo.name,
-        mimeTypes[extensao]
+        uri,
+        nomeArquivo,
+        mimeType
       );
 
     } catch (error: any) {
@@ -262,7 +476,7 @@ export default function HomeScreen() {
 
       Alert.alert(
         "Erro",
-        "Não foi possível selecionar o arquivo."
+        error.message || "Não foi possível selecionar o arquivo."
       );
     }
   };
@@ -273,7 +487,7 @@ export default function HomeScreen() {
         contentContainerStyle={styles.content}
         keyboardShouldPersistTaps="handled"
       >
-        <Text style={styles.title}>SentiA</Text>
+        <Text style={styles.title}>SentIA</Text>
 
         <Text style={styles.subtitle}>
           Registro e acompanhamento de sessões

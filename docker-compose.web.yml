@@ -1,0 +1,13 @@
+services:
+
+  sentia-web:
+    build:
+      context: .
+      dockerfile: Dockerfile
+
+    container_name: sentia-web
+
+    ports:
+      - "0.0.0.0:3000:80"
+
+    restart: unless-stopped
