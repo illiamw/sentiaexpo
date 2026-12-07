@@ -3,14 +3,14 @@ import { useLocalSearchParams, useRouter } from "expo-router";
 import * as Sharing from "expo-sharing";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import {
-    ActivityIndicator,
-    Alert,
-    Platform,
-    Pressable,
-    ScrollView,
-    StyleSheet,
-    Text,
-    View,
+  ActivityIndicator,
+  Alert,
+  Platform,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Text,
+  View,
 } from "react-native";
 import PopupTreinamento from "../component/PopupTreinamento";
 
@@ -474,17 +474,22 @@ export default function RelatorioScreen() {
 }
 
 const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: "#F5F7FA",
-  },
-  content: {
-    padding: 20,
-    paddingBottom: 40,
-    maxWidth: 700,
-    width: "100%",
-    alignSelf: "center",
-  },
+    container: {
+  flex: 1,
+  width: "100%",
+  maxWidth: 768,
+  alignSelf: "center",
+  backgroundColor: "#F7F9FC",
+},
+
+content: {
+  flexGrow: 1,
+  width: "100%",
+  paddingHorizontal: 25,
+  paddingTop: 35,
+  paddingBottom: 35,
+  alignItems: "center",
+},
   header: {
     marginBottom: 24,
     marginTop: 20,

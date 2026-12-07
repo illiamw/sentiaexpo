@@ -533,15 +533,13 @@ export default function HomeScreen() {
 
           <View style={styles.recordCircle}>
             <View style={styles.innerCircle}>
-              <Text style={styles.microphone}>
-                🎙️
-              </Text>
+                <Text style={styles.timer}>
+                  {formatarTempo(tempo)}
+                </Text>
             </View>
           </View>
 
-          <Text style={styles.timer}>
-            {formatarTempo(tempo)}
-          </Text>
+          
 
           <TouchableOpacity
             style={[
@@ -622,16 +620,21 @@ export default function HomeScreen() {
 
 const styles = StyleSheet.create({
   container: {
-    flex: 1,
-    backgroundColor: "#F7F9FC",
-  },
-  content: {
-    flexGrow: 1,
-    paddingHorizontal: 25,
-    paddingTop: 35,
-    paddingBottom: 35,
-    alignItems: "center",
-  },
+  flex: 1,
+  width: "100%",
+  maxWidth: 768,
+  alignSelf: "center",
+  backgroundColor: "#F7F9FC",
+},
+
+content: {
+  flexGrow: 1,
+  width: "100%",
+  paddingHorizontal: 25,
+  paddingTop: 35,
+  paddingBottom: 35,
+  alignItems: "center",
+},
   title: {
     fontSize: 30,
     fontWeight: "bold",
