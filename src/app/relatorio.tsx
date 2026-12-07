@@ -505,6 +505,7 @@ content: {
     marginTop: 6,
   },
   patientCard: {
+    width: "100%",
     backgroundColor: "#FFFFFF",
     borderRadius: 16,
     padding: 20,
@@ -534,6 +535,7 @@ content: {
     marginTop: 5,
   },
   progressCard: {
+    width: "100%",
     backgroundColor: "#FFFFFF",
     borderRadius: 16,
     padding: 20,
@@ -602,6 +604,7 @@ content: {
     color: "#B91C1C",
   },
   filesCard: {
+    width: "100%",
     backgroundColor: "#FFFFFF",
     borderRadius: 16,
     padding: 20,
