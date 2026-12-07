@@ -611,7 +611,7 @@ export default function HomeScreen() {
           </Text>
         )}
         <Text style={styles.footerText}>
-            v1.0.1 - Desenvolvido por Ferreira W. (illiamw)
+            v1.0.2 - Desenvolvido por Ferreira W. (illiamw)
           </Text>
       </ScrollView>
     </SafeAreaView>
