@@ -8,6 +8,6 @@ services:
     container_name: sentia-web
 
     ports:
-      - "0.0.0.0:3000:80"
+      - "0.0.0.0:80:80"
 
     restart: unless-stopped
